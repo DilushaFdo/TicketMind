@@ -43,6 +43,12 @@ export const routes: Routes = [
         .then(m => m.MyTickets)
   },
   {
+  path: 'tickets/all',
+  loadComponent: () =>
+    import('./features/tickets/all-tickets/all-tickets')
+      .then(m => m.AllTickets)
+},
+  {
     path: 'tickets/:id',
     loadComponent: () =>
         import('./features/tickets/ticket-details/ticket-details')

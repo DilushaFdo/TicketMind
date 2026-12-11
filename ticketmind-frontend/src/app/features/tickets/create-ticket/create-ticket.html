@@ -1,117 +1,121 @@
 <div class="create-ticket-page">
-
+  <!-- Page Header -->
   <div class="page-header">
     <div>
       <h1>Create Support Ticket</h1>
       <p>Describe your issue and our support team will assist you.</p>
     </div>
 
-    <button type="button" class="back-button" (click)="cancel()">
+    <button matButton="outlined" type="button" (click)="cancel()">
+      <mat-icon>arrow_back</mat-icon>
       Back to Tickets
     </button>
   </div>
 
-  <div class="form-card">
+  <!-- Form Card -->
+  <mat-card class="form-card">
+    <mat-card-header>
+      <mat-card-title>Ticket Information</mat-card-title>
+      <mat-card-subtitle
+        >Fill in the details below to submit your support request.</mat-card-subtitle
+      >
+    </mat-card-header>
 
-    <form [formGroup]="ticketForm" (ngSubmit)="onSubmit()">
+    <mat-card-content>
+      <form [formGroup]="ticketForm" (ngSubmit)="onSubmit()">
+        <!-- Ticket Title -->
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Ticket Title</mat-label>
 
-      <!-- Ticket Title -->
-      <div class="form-group">
-        <label for="title">Ticket Title</label>
+          <input
+            matInput
+            type="text"
+            formControlName="title"
+            maxlength="100"
+            placeholder="Briefly describe your issue"
+          />
 
-        <input
-          id="title"
-          type="text"
-          formControlName="title"
-          placeholder="Briefly describe your issue"
-        />
+          @if (ticketForm.get('title')?.hasError('required') && ticketForm.get('title')?.touched) {
+            <mat-error>Ticket title is required.</mat-error>
+          }
 
-        @if (ticketForm.get('title')?.touched &&
-             ticketForm.get('title')?.hasError('required')) {
-          <small class="error-message">
-            Ticket title is required.
-          </small>
-        }
+          @if (ticketForm.get('title')?.hasError('minlength') && ticketForm.get('title')?.touched) {
+            <mat-error>Title must contain at least 5 characters.</mat-error>
+          }
 
-        @if (ticketForm.get('title')?.touched &&
-             ticketForm.get('title')?.hasError('minlength')) {
-          <small class="error-message">
-            Title must contain at least 5 characters.
-          </small>
-        }
+          @if (ticketForm.get('title')?.hasError('maxlength') && ticketForm.get('title')?.touched) {
+            <mat-error>Title cannot exceed 100 characters.</mat-error>
+          }
 
-        @if (ticketForm.get('title')?.touched &&
-             ticketForm.get('title')?.hasError('maxlength')) {
-          <small class="error-message">
-            Title cannot exceed 100 characters.
-          </small>
-        }
-      </div>
+          <mat-hint align="end"> {{ ticketForm.get('title')?.value?.length || 0 }} / 100 </mat-hint>
+        </mat-form-field>
 
-      <!-- Ticket Description -->
-      <div class="form-group">
-        <label for="description">Description</label>
+        <!-- Ticket Description -->
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Description</mat-label>
 
-        <textarea
-          id="description"
-          rows="6"
-          formControlName="description"
-          placeholder="Explain your issue in detail..."
-        ></textarea>
+          <textarea
+            matInput
+            rows="6"
+            maxlength="1000"
+            formControlName="description"
+            placeholder="Explain your issue in detail..."
+          ></textarea>
 
-        @if (ticketForm.get('description')?.touched &&
-             ticketForm.get('description')?.hasError('required')) {
-          <small class="error-message">
-            Description is required.
-          </small>
-        }
+          @if (
+            ticketForm.get('description')?.hasError('required') &&
+            ticketForm.get('description')?.touched
+          ) {
+            <mat-error>Description is required.</mat-error>
+          }
 
-        @if (ticketForm.get('description')?.touched &&
-             ticketForm.get('description')?.hasError('minlength')) {
-          <small class="error-message">
-            Description must contain at least 10 characters.
-          </small>
-        }
+          @if (
+            ticketForm.get('description')?.hasError('minlength') &&
+            ticketForm.get('description')?.touched
+          ) {
+            <mat-error>Description must contain at least 10 characters.</mat-error>
+          }
 
-        @if (ticketForm.get('description')?.touched &&
-             ticketForm.get('description')?.hasError('maxlength')) {
-          <small class="error-message">
-            Description cannot exceed 1000 characters.
-          </small>
-        }
-      </div>
+          @if (
+            ticketForm.get('description')?.hasError('maxlength') &&
+            ticketForm.get('description')?.touched
+          ) {
+            <mat-error>Description cannot exceed 1000 characters.</mat-error>
+          }
 
-      <!-- Priority -->
-      <div class="form-group">
-        <label for="priority">Priority</label>
+          <mat-hint align="end">
+            {{ ticketForm.get('description')?.value?.length || 0 }} / 1000
+          </mat-hint>
+        </mat-form-field>
 
-        <select id="priority" formControlName="priority">
-          <option value="LOW">Low</option>
-          <option value="MEDIUM">Medium</option>
-          <option value="HIGH">High</option>
-          <option value="URGENT">Urgent</option>
-        </select>
-      </div>
+        <!-- Priority -->
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Priority</mat-label>
 
-      <!-- Form Actions -->
-      <div class="form-actions">
+          <mat-select formControlName="priority">
+            <mat-option value="LOW">Low</mat-option>
+            <mat-option value="MEDIUM">Medium</mat-option>
+            <mat-option value="HIGH">High</mat-option>
+            <mat-option value="URGENT">Urgent</mat-option>
+          </mat-select>
 
-        <button
-          type="button"
-          class="cancel-button"
-          (click)="cancel()"
-        >
-          Cancel
-        </button>
+          @if (
+            ticketForm.get('priority')?.hasError('required') && ticketForm.get('priority')?.touched
+          ) {
+            <mat-error>Please select a priority.</mat-error>
+          }
+        </mat-form-field>
 
-        <button type="submit" class="submit-button">
-          Create Ticket
-        </button>
+        <!-- Form Actions -->
+        <div class="form-actions">
+          <button matButton="outlined" type="button" (click)="cancel()">Cancel</button>
 
-      </div>
-
-    </form>
-
-  </div>
-
+          <button matButton="filled" type="submit">
+            <mat-icon>add</mat-icon>
+            Create Ticket
+          </button>
+        </div>
+      </form>
+    </mat-card-content>
+  </mat-card>
 </div>

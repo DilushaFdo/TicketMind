@@ -1,81 +1,267 @@
 <div class="tickets-page">
-
+  <!-- Page Header -->
   <div class="page-header">
     <div>
       <h1>My Tickets</h1>
       <p>View and manage your support requests.</p>
     </div>
 
-   <button
-    type="button"
-    class="create-ticket-button"
-    (click)="createTicket()">
-    + Create Ticket
-</button>
+    <div class="header-actions">
+      <button matButton="outlined" (click)="refreshTickets()">
+        <mat-icon>refresh</mat-icon>
+        Refresh
+      </button>
+
+      <button matButton="filled" (click)="createTicket()">
+        <mat-icon>add</mat-icon>
+        Create Ticket
+      </button>
+    </div>
   </div>
 
+  <!-- Summary Cards -->
   <div class="ticket-summary">
+    <mat-card class="summary-card">
+      <mat-card-content>
+        <mat-icon>confirmation_number</mat-icon>
+        <span>Total Tickets</span>
+        <h2>{{ tickets.length }}</h2>
+      </mat-card-content>
+    </mat-card>
 
-    <div class="summary-card">
-      <span>Total Tickets</span>
-      <h2>{{ tickets.length }}</h2>
-    </div>
+    <mat-card class="summary-card">
+      <mat-card-content>
+        <mat-icon>pending_actions</mat-icon>
+        <span>Open Tickets</span>
+        <h2>{{ tickets.filter((t) => t.status === 'OPEN').length }}</h2>
+      </mat-card-content>
+    </mat-card>
 
-    <div class="summary-card">
-      <span>Open Tickets</span>
-      <h2>
-        {{ tickets.filter(t => t.status === 'OPEN').length }}
-      </h2>
-    </div>
-
-    <div class="summary-card">
-      <span>Resolved Tickets</span>
-      <h2>
-        {{ tickets.filter(t => t.status === 'RESOLVED').length }}
-      </h2>
-    </div>
-
+    <mat-card class="summary-card">
+      <mat-card-content>
+        <mat-icon>check_circle</mat-icon>
+        <span>Resolved Tickets</span>
+        <h2>{{ tickets.filter((t) => t.status === 'RESOLVED').length }}</h2>
+      </mat-card-content>
+    </mat-card>
   </div>
 
-  <div class="ticket-list">
+  <!-- Ticket List -->
+  <mat-card class="ticket-list">
+    <mat-card-header>
+      <mat-card-title>Recent Tickets</mat-card-title>
+    </mat-card-header>
 
-    <div class="list-header">
-      <h2>Recent Tickets</h2>
-    </div>
+    <mat-card-content>
+      <!-- Filters -->
+      <div class="ticket-filter">
+        <mat-form-field appearance="outline">
+          <mat-label>Support Agent</mat-label>
 
-    @for (ticket of tickets; track ticket.id) {
+          <mat-select [(ngModel)]="selectedAgentId" (ngModelChange)="currentPage = 1">
+            <mat-option [value]="null">All Tickets</mat-option>
 
-      <div class="ticket-card" (click)="viewTicket(ticket.id)">
+            @for (agent of agents; track agent.id) {
+              <mat-option [value]="agent.id">
+                {{ agent.name }}
+              </mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
 
-        <div class="ticket-main">
+        <div class="ticket-search-filters">
+          <mat-form-field appearance="outline">
+            <mat-label>Search tickets</mat-label>
 
-          <div class="ticket-title">
-            <h3>{{ ticket.title }}</h3>
-            <span class="ticket-id">#{{ ticket.id }}</span>
-          </div>
+            <input
+              matInput
+              placeholder="Title, description or ID"
+              [(ngModel)]="searchTerm"
+              (ngModelChange)="currentPage = 1"
+            />
 
-          <p>{{ ticket.description }}</p>
+            <mat-icon matSuffix>search</mat-icon>
+          </mat-form-field>
 
-          <div class="ticket-meta">
-            <span class="status" [class]="ticket.status.toLowerCase()">
-              {{ ticket.status }}
-            </span>
+          <mat-form-field appearance="outline">
+            <mat-label>Status</mat-label>
 
-            <span class="priority" [class]="ticket.priority.toLowerCase()">
-              {{ ticket.priority }}
-            </span>
+            <mat-select [(ngModel)]="selectedStatus" (ngModelChange)="currentPage = 1">
+              <mat-option value="ALL">All Statuses</mat-option>
+              <mat-option value="OPEN">Open</mat-option>
+              <mat-option value="IN_PROGRESS">In Progress</mat-option>
+              <mat-option value="RESOLVED">Resolved</mat-option>
+            </mat-select>
+          </mat-form-field>
 
-            <span class="ticket-date">
-              Created: {{ ticket.createdAt }}
-            </span>
-          </div>
+          <mat-form-field appearance="outline">
+            <mat-label>Priority</mat-label>
 
+            <mat-select [(ngModel)]="selectedPriority" (ngModelChange)="currentPage = 1">
+              <mat-option value="ALL">All Priorities</mat-option>
+              <mat-option value="LOW">Low</mat-option>
+              <mat-option value="MEDIUM">Medium</mat-option>
+              <mat-option value="HIGH">High</mat-option>
+              <mat-option value="URGENT">Urgent</mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Sort By</mat-label>
+
+            <mat-select [(ngModel)]="sortBy">
+              <mat-option value="NEWEST">Newest First</mat-option>
+              <mat-option value="OLDEST">Oldest First</mat-option>
+              <mat-option value="PRIORITY">Highest Priority</mat-option>
+              <mat-option value="ID">Ticket ID</mat-option>
+            </mat-select>
+          </mat-form-field>
         </div>
 
+        <button matButton="outlined" (click)="clearFilters()">
+          <mat-icon>filter_alt_off</mat-icon>
+          Clear Filters
+        </button>
       </div>
 
-    }
+      <!-- Loading -->
+      @if (isLoading) {
+        <div class="loading-state">
+          <mat-spinner diameter="40"></mat-spinner>
+          <p>Loading tickets...</p>
+        </div>
+      }
 
-  </div>
+      <!-- Error -->
+      @else if (errorMessage) {
+        <div class="error-state">
+          <mat-icon color="warn">error_outline</mat-icon>
+          <p>{{ errorMessage }}</p>
 
+          <button matButton="outlined" (click)="refreshTickets()">Try Again</button>
+        </div>
+      }
+
+      <!-- No Tickets -->
+      @else if (hasLoaded && tickets.length === 0) {
+        <div class="empty-state">
+          <mat-icon>confirmation_number</mat-icon>
+          <h3>No tickets yet</h3>
+          <p>You haven't created any support tickets.</p>
+
+          <button matButton="filled" (click)="createTicket()">Create Your First Ticket</button>
+        </div>
+      }
+
+      <!-- No Matching Tickets -->
+      @else if (filteredTickets.length === 0) {
+        <div class="empty-state">
+          <mat-icon>search_off</mat-icon>
+          <h3>No matching tickets found</h3>
+          <p>Try changing your search term or filters.</p>
+        </div>
+      }
+
+      <!-- Material Table -->
+      @else {
+        <div class="table-container">
+          <table mat-table [dataSource]="paginatedTickets">
+            <!-- Ticket Column -->
+            <ng-container matColumnDef="ticket">
+              <th mat-header-cell *matHeaderCellDef>Ticket</th>
+
+              <td mat-cell *matCellDef="let ticket">
+                <div class="ticket-info">
+                  <strong>{{ ticket.title }}</strong>
+                  <small>#{{ ticket.id }}</small>
+                </div>
+              </td>
+            </ng-container>
+
+            <!-- Status Column -->
+            <ng-container matColumnDef="status">
+              <th mat-header-cell *matHeaderCellDef>Status</th>
+
+              <td mat-cell *matCellDef="let ticket">
+                <span class="status" [class]="ticket.status.toLowerCase()">
+                  {{ ticket.status }}
+                </span>
+              </td>
+            </ng-container>
+
+            <!-- Priority Column -->
+            <ng-container matColumnDef="priority">
+              <th mat-header-cell *matHeaderCellDef>Priority</th>
+
+              <td mat-cell *matCellDef="let ticket">
+                <span class="priority" [class]="ticket.priority.toLowerCase()">
+                  {{ ticket.priority }}
+                </span>
+              </td>
+            </ng-container>
+
+            <!-- Created Date Column -->
+            <ng-container matColumnDef="createdAt">
+              <th mat-header-cell *matHeaderCellDef>Created</th>
+
+              <td mat-cell *matCellDef="let ticket">
+                {{ ticket.createdAt }}
+              </td>
+            </ng-container>
+
+            <!-- Assigned Agent Column -->
+            <ng-container matColumnDef="assignedAgent">
+              <th mat-header-cell *matHeaderCellDef>Assigned Agent</th>
+
+              <td mat-cell *matCellDef="let ticket">
+                {{ getAssignedAgentName(ticket.assignedAgentId) }}
+              </td>
+            </ng-container>
+
+            <!-- Action Column -->
+            <ng-container matColumnDef="action">
+              <th mat-header-cell *matHeaderCellDef></th>
+
+              <td mat-cell *matCellDef="let ticket">
+                <button mat-icon-button aria-label="View ticket" (click)="viewTicket(ticket.id)">
+                  <mat-icon>chevron_right</mat-icon>
+                </button>
+              </td>
+            </ng-container>
+
+            <tr
+              mat-header-row
+              *matHeaderRowDef="[
+                'ticket',
+                'status',
+                'priority',
+                'createdAt',
+                'assignedAgent',
+                'action',
+              ]"
+            ></tr>
+
+            <tr
+              mat-row
+              *matRowDef="
+                let row;
+                columns: ['ticket', 'status', 'priority', 'createdAt', 'assignedAgent', 'action']
+              "
+            ></tr>
+          </table>
+        </div>
+
+        <!-- Material Pagination -->
+        <mat-paginator
+          [length]="filteredTickets.length"
+          [pageSize]="pageSize"
+          [pageIndex]="currentPage - 1"
+          [pageSizeOptions]="[5, 10, 20]"
+          (page)="onPageChange($event)"
+          showFirstLastButtons
+        >
+        </mat-paginator>
+      }
+    </mat-card-content>
+  </mat-card>
 </div>

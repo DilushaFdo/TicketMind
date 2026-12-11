@@ -1,7 +1,5 @@
 <div class="register-container">
-
-  <div class="register-card">
-
+  <mat-card class="register-card">
     <div class="register-header">
       <h1>TicketMind</h1>
       <h2>Create your account</h2>
@@ -9,111 +7,111 @@
     </div>
 
     <form [formGroup]="registerForm" (ngSubmit)="onSubmit()">
-
       <div class="form-row">
-        <div class="form-group">
-          <label for="firstName">First Name</label>
-          <input
-            id="firstName"
-            type="text"
-            formControlName="firstName"
-            placeholder="First name"
-          />
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>First Name</mat-label>
 
-          @if (registerForm.get('firstName')?.touched &&
-               registerForm.get('firstName')?.hasError('required')) {
-            <small class="error-message">First name is required.</small>
+          <input matInput type="text" formControlName="firstName" placeholder="First name" />
+
+          @if (
+            registerForm.get('firstName')?.touched &&
+            registerForm.get('firstName')?.hasError('required')
+          ) {
+            <mat-error>First name is required.</mat-error>
           }
-        </div>
+        </mat-form-field>
 
-        <div class="form-group">
-          <label for="lastName">Last Name</label>
-          <input
-            id="lastName"
-            type="text"
-            formControlName="lastName"
-            placeholder="Last name"
-          />
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Last Name</mat-label>
 
-          @if (registerForm.get('lastName')?.touched &&
-               registerForm.get('lastName')?.hasError('required')) {
-            <small class="error-message">Last name is required.</small>
+          <input matInput type="text" formControlName="lastName" placeholder="Last name" />
+
+          @if (
+            registerForm.get('lastName')?.touched &&
+            registerForm.get('lastName')?.hasError('required')
+          ) {
+            <mat-error>Last name is required.</mat-error>
           }
-        </div>
+        </mat-form-field>
       </div>
 
-      <div class="form-group">
-        <label for="username">Username</label>
-        <input
-          id="username"
-          type="text"
-          formControlName="username"
-          placeholder="Choose a username"
-        />
+      <mat-form-field appearance="outline" class="full-width">
+        <mat-label>Username</mat-label>
 
-        @if (registerForm.get('username')?.touched &&
-             registerForm.get('username')?.hasError('required')) {
-          <small class="error-message">Username is required.</small>
+        <input matInput type="text" formControlName="username" placeholder="Choose a username" />
+
+        @if (
+          registerForm.get('username')?.touched &&
+          registerForm.get('username')?.hasError('required')
+        ) {
+          <mat-error>Username is required.</mat-error>
         }
 
-        @if (registerForm.get('username')?.touched &&
-             registerForm.get('username')?.hasError('minlength')) {
-          <small class="error-message">
-            Username must contain at least 3 characters.
-          </small>
+        @if (
+          registerForm.get('username')?.touched &&
+          registerForm.get('username')?.hasError('minlength')
+        ) {
+          <mat-error> Username must contain at least 3 characters. </mat-error>
         }
-      </div>
+      </mat-form-field>
 
-      <div class="form-group">
-        <label for="password">Password</label>
+      <mat-form-field appearance="outline" class="full-width">
+        <mat-label>Password</mat-label>
+
         <input
-          id="password"
+          matInput
           type="password"
           formControlName="password"
           placeholder="Create a password"
         />
 
-        @if (registerForm.get('password')?.touched &&
-             registerForm.get('password')?.hasError('required')) {
-          <small class="error-message">Password is required.</small>
+        @if (
+          registerForm.get('password')?.touched &&
+          registerForm.get('password')?.hasError('required')
+        ) {
+          <mat-error>Password is required.</mat-error>
         }
 
-        @if (registerForm.get('password')?.touched &&
-             registerForm.get('password')?.hasError('minlength')) {
-          <small class="error-message">
-            Password must contain at least 8 characters.
-          </small>
+        @if (
+          registerForm.get('password')?.touched &&
+          registerForm.get('password')?.hasError('minlength')
+        ) {
+          <mat-error> Password must contain at least 8 characters. </mat-error>
         }
-      </div>
+      </mat-form-field>
 
-      <div class="form-group">
-        <label for="confirmPassword">Confirm Password</label>
+      <mat-form-field appearance="outline" class="full-width">
+        <mat-label>Confirm Password</mat-label>
+
         <input
-          id="confirmPassword"
+          matInput
           type="password"
           formControlName="confirmPassword"
           placeholder="Confirm your password"
+          [errorStateMatcher]="confirmPasswordMatcher"
         />
 
-        @if (registerForm.get('confirmPassword')?.touched &&
-             registerForm.get('confirmPassword')?.hasError('required')) {
-          <small class="error-message">
-            Please confirm your password.
-          </small>
+        @if (
+          registerForm.get('confirmPassword')?.hasError('required') &&
+          registerForm.get('confirmPassword')?.touched
+        ) {
+          <mat-error>Please confirm your password.</mat-error>
+        } @else if (
+          registerForm.hasError('passwordMismatch') && registerForm.get('confirmPassword')?.touched
+        ) {
+          <mat-error>Passwords do not match.</mat-error>
         }
+      </mat-form-field>
 
-        @if (registerForm.get('confirmPassword')?.touched &&
-             registerForm.hasError('passwordMismatch')) {
-          <small class="error-message">
-            Passwords do not match.
-          </small>
-        }
-      </div>
-
-      <button type="submit" class="register-button">
-        Create Account
+      <button
+        mat-raised-button
+        color="primary"
+        type="submit"
+        class="register-button"
+        [disabled]="isLoading"
+      >
+        {{ isLoading ? 'Creating Account...' : 'Create Account' }}
       </button>
-
     </form>
 
     <div class="register-footer">
@@ -122,7 +120,5 @@
         <a routerLink="/login">Sign in</a>
       </p>
     </div>
-
-  </div>
-
+  </mat-card>
 </div>

@@ -1,7 +1,5 @@
 <div class="login-container">
-
-  <div class="login-card">
-
+  <mat-card class="login-card">
     <div class="login-header">
       <h1>TicketMind</h1>
       <h2>Welcome back</h2>
@@ -9,53 +7,43 @@
     </div>
 
     <form [formGroup]="loginForm" (ngSubmit)="onSubmit()">
+      <mat-form-field appearance="outline" class="full-width">
+        <mat-label>Username</mat-label>
 
-      <div class="form-group">
-        <label for="username">Username</label>
+        <input matInput type="text" formControlName="username" placeholder="Enter your username" />
 
-        <input
-          id="username"
-          type="text"
-          formControlName="username"
-          placeholder="Enter your username"
-        />
-
-        @if (loginForm.get('username')?.touched &&
-             loginForm.get('username')?.hasError('required')) {
-          <small class="error-message">
-            Username is required.
-          </small>
+        @if (
+          loginForm.get('username')?.touched && loginForm.get('username')?.hasError('required')
+        ) {
+          <mat-error>Username is required.</mat-error>
         }
-      </div>
+      </mat-form-field>
 
-      <div class="form-group">
-        <label for="password">Password</label>
+      <mat-form-field appearance="outline" class="full-width">
+        <mat-label>Password</mat-label>
 
         <input
-          id="password"
+          matInput
           type="password"
           formControlName="password"
           placeholder="Enter your password"
         />
 
-        @if (loginForm.get('password')?.touched &&
-             loginForm.get('password')?.hasError('required')) {
-          <small class="error-message">
-            Password is required.
-          </small>
+        @if (
+          loginForm.get('password')?.touched && loginForm.get('password')?.hasError('required')
+        ) {
+          <mat-error>Password is required.</mat-error>
         }
-      </div>
+      </mat-form-field>
 
-      <button type="submit" class="login-button">
-        Sign In
-      </button>
-
+      <button mat-raised-button color="primary" type="submit" class="login-button">Sign In</button>
     </form>
 
     <div class="login-footer">
-      <p>Don't have an account? <a routerLink="/register">Create an account</a></p>
+      <p>
+        Don't have an account?
+        <a routerLink="/register">Create an account</a>
+      </p>
     </div>
-
-  </div>
-
+  </mat-card>
 </div>

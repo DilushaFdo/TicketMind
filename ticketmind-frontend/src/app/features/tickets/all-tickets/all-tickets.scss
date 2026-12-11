@@ -1,0 +1,296 @@
+.tickets-page {
+  width: 100%;
+}
+
+// Page Header
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 28px;
+
+  h1 {
+    color: #172554;
+    font-size: 26px;
+    margin: 0 0 6px;
+    font-weight: 600;
+  }
+
+  p {
+    color: #64748b;
+    margin: 0;
+    font-size: 14px;
+  }
+
+  button {
+    flex-shrink: 0;
+  }
+}
+
+// Ticket Summary Cards
+.ticket-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 28px;
+}
+
+.summary-card {
+  border-radius: 10px;
+  box-shadow: none !important;
+  border: 1px solid #e2e8f0;
+
+  mat-card-content {
+    display: grid;
+    grid-template-columns: 40px 1fr;
+    align-items: center;
+    column-gap: 12px;
+    padding: 20px !important;
+  }
+
+  mat-icon {
+    grid-row: span 2;
+    color: #2563eb;
+    background: #eff6ff;
+    border-radius: 9px;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  span {
+    color: #64748b;
+    font-size: 13px;
+  }
+
+  h2 {
+    color: #172554;
+    font-size: 24px;
+    font-weight: 600;
+    margin: 4px 0 0;
+  }
+}
+
+// Main Ticket List
+.ticket-list {
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  box-shadow: none !important;
+
+  mat-card-header {
+    padding: 20px 20px 12px;
+  }
+
+  mat-card-title {
+    color: #172554;
+    font-size: 18px;
+    font-weight: 600;
+  }
+
+  mat-card-content {
+    padding: 20px !important;
+  }
+}
+
+// Filters
+.ticket-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 20px;
+
+  > mat-form-field {
+    width: 250px;
+    max-width: 100%;
+  }
+
+  > button {
+    align-self: flex-start;
+  }
+}
+
+.ticket-search-filters {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr;
+  gap: 12px;
+  align-items: start;
+
+  mat-form-field {
+    width: 100%;
+  }
+}
+
+// Table
+.table-container {
+  width: 100%;
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  min-width: 750px;
+  background: transparent;
+}
+
+th.mat-mdc-header-cell {
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 600;
+  background: #f8fafc;
+  white-space: nowrap;
+}
+
+td.mat-mdc-cell {
+  color: #334155;
+  font-size: 13px;
+  padding-top: 14px;
+  padding-bottom: 14px;
+}
+
+.ticket-info {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+
+  strong {
+    color: #172554;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  small {
+    color: #94a3b8;
+    font-size: 11px;
+  }
+}
+
+// Status and Priority Badges
+.status,
+.priority {
+  display: inline-block;
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.status {
+  &.open {
+    color: #1d4ed8;
+    background: #dbeafe;
+  }
+
+  &.in_progress {
+    color: #a16207;
+    background: #fef3c7;
+  }
+
+  &.resolved {
+    color: #15803d;
+    background: #dcfce7;
+  }
+}
+
+.priority {
+  &.low {
+    color: #475569;
+    background: #f1f5f9;
+  }
+
+  &.medium {
+    color: #1d4ed8;
+    background: #dbeafe;
+  }
+
+  &.high {
+    color: #c2410c;
+    background: #ffedd5;
+  }
+
+  &.urgent {
+    color: #b91c1c;
+    background: #fee2e2;
+  }
+}
+
+// Loading, Error and Empty States
+.loading-state,
+.error-state,
+.empty-state {
+  min-height: 220px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 12px;
+
+  p {
+    color: #64748b;
+    font-size: 13px;
+    margin: 0;
+  }
+}
+
+.error-state {
+  mat-icon {
+    font-size: 36px;
+    width: 36px;
+    height: 36px;
+  }
+}
+
+.empty-state {
+  mat-icon {
+    color: #94a3b8;
+    font-size: 42px;
+    width: 42px;
+    height: 42px;
+  }
+
+  h3 {
+    color: #172554;
+    font-size: 16px;
+    margin: 0;
+  }
+}
+
+// Pagination
+mat-paginator {
+  margin-top: 12px;
+  background: transparent;
+}
+
+// Responsive Layout
+@media (max-width: 1000px) {
+  .ticket-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ticket-search-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 550px) {
+  .page-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .ticket-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .ticket-search-filters {
+    grid-template-columns: 1fr;
+  }
+
+  .ticket-list mat-card-content {
+    padding: 12px !important;
+  }
+}

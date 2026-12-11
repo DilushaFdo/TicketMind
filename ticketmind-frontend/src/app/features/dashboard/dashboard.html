@@ -1,6 +1,103 @@
 <div class="dashboard">
+  @if (isLoading) {
+    <div class="loading-state">
+      <mat-spinner diameter="40"></mat-spinner>
+      <p>Loading dashboard...</p>
+    </div>
+  } @else if (errorMessage) {
+    <mat-card class="error-state">
+      <mat-card-content>
+        <mat-icon color="warn">error_outline</mat-icon>
+        <p>{{ errorMessage }}</p>
 
-  <h1>Dashboard</h1>
-  <p>Welcome to TicketMind Support Platform.</p>
+        <button matButton="outlined" type="button" (click)="loadDashboard()">Try Again</button>
+      </mat-card-content>
+    </mat-card>
+  } @else if (hasLoaded) {
+    <div class="dashboard-header">
+      <h1>Dashboard</h1>
+      <p>Welcome to TicketMind Support Platform.</p>
+    </div>
 
+    <!-- Statistics -->
+    <div class="stats-grid">
+      <mat-card class="stat-card">
+        <mat-card-content>
+          <div class="stat-info">
+            <mat-icon>confirmation_number</mat-icon>
+            <p>Total Tickets</p>
+            <h2>{{ stats.totalTickets }}</h2>
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="stat-card">
+        <mat-card-content>
+          <div class="stat-info">
+            <mat-icon>pending_actions</mat-icon>
+            <p>Open Tickets</p>
+            <h2>{{ stats.openTickets }}</h2>
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="stat-card">
+        <mat-card-content>
+          <div class="stat-info">
+            <mat-icon>autorenew</mat-icon>
+            <p>In Progress</p>
+            <h2>{{ stats.inProgressTickets }}</h2>
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="stat-card">
+        <mat-card-content>
+          <div class="stat-info">
+            <mat-icon>check_circle</mat-icon>
+            <p>Resolved</p>
+            <h2>{{ stats.resolvedTickets }}</h2>
+          </div>
+        </mat-card-content>
+      </mat-card>
+    </div>
+
+    <!-- Recent Tickets -->
+    <div class="recent-tickets">
+      <div class="section-header">
+        <h2>Recent Tickets</h2>
+
+        <a matButton="outlined" routerLink="/tickets"> View All </a>
+      </div>
+
+      @if (recentTickets.length > 0) {
+        <div class="recent-tickets-list">
+          @for (ticket of recentTickets; track ticket.id) {
+            <mat-card class="recent-ticket-card" [routerLink]="['/tickets', ticket.id]">
+              <mat-card-content>
+                <div class="ticket-info">
+                  <h3>{{ ticket.title }}</h3>
+                  <p>Ticket #{{ ticket.id }}</p>
+                </div>
+
+                <div class="ticket-meta">
+                  <span class="status-badge" [class]="ticket.status.toLowerCase()">
+                    {{ ticket.status }}
+                  </span>
+
+                  <span class="priority-badge">
+                    {{ ticket.priority }}
+                  </span>
+                </div>
+
+                <mat-icon class="ticket-arrow"> chevron_right </mat-icon>
+              </mat-card-content>
+            </mat-card>
+          }
+        </div>
+      } @else {
+        <p class="empty-message">No tickets available yet.</p>
+      }
+    </div>
+  }
 </div>

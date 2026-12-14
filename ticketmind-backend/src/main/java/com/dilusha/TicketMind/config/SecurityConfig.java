@@ -15,7 +15,6 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
-import org.springframework.context.annotation.Bean;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -40,7 +39,7 @@ public class SecurityConfig {
                         .cors(Customizer.withDefaults())
                         .csrf(csrf -> csrf.disable())
                         .authorizeHttpRequests(auth-> auth.
-                                requestMatchers("/auth/register", "/auth/login", "/swagger", "/swagger-ui/**",
+                                requestMatchers("/auth/register", "/auth/login", "/auth/refresh","/swagger", "/swagger-ui/**",
                                         "/v3/api-docs/**").permitAll()
                                 .requestMatchers("/admin/**")
                                 .hasRole("ADMIN")

@@ -29,7 +29,6 @@ public class AuthController {
     public ResponseEntity<LoginResponse> login(
             @RequestBody LoginRequest request,
             HttpServletResponse response){
-        System.out.println("LOGIN");
         return ResponseEntity.ok(authService.verify(request,response));
     }
 

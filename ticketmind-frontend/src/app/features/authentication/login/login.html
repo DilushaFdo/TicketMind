@@ -36,7 +36,15 @@
         }
       </mat-form-field>
 
-      <button mat-raised-button color="primary" type="submit" class="login-button">Sign In</button>
+      <button
+        mat-raised-button
+        color="primary"
+        type="submit"
+        class="login-button"
+        [disabled]="isLoading"
+      >
+        {{ isLoading ? 'Signing In...' : 'Sign In' }}
+      </button>
     </form>
 
     <div class="login-footer">

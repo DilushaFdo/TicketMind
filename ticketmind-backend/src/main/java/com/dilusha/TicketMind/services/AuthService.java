@@ -72,12 +72,17 @@ public class AuthService {
         );
     }
 
+
     public LoginResponse verify(
             LoginRequest request,
             HttpServletResponse response) {
 
-        Authentication authentication =
-                authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(request.getUsername(),request.getPassword()));
+        authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(
+                        request.getUsername(),
+                        request.getPassword()
+                )
+        );
 
         User user = userRepository.findByUsername(request.getUsername());
 
@@ -86,13 +91,15 @@ public class AuthService {
 
         Date expiryDate = jwtUtil.extractExpirationDate(refreshToken);
 
-        long secondsUntilExpiry =
-                (expiryDate.getTime() - System.currentTimeMillis()) / 1000;
+        long secondsUntilExpiry = Math.max(
+                0,
+                (expiryDate.getTime() - System.currentTimeMillis()) / 1000
+        );
 
         ResponseCookie cookie = ResponseCookie
                 .from("refreshToken", refreshToken)
                 .httpOnly(true)
-                .secure(false)
+                .secure(false) // Local HTTP development only
                 .path("/auth")
                 .maxAge(Duration.ofSeconds(secondsUntilExpiry))
                 .sameSite("Strict")
@@ -103,23 +110,16 @@ public class AuthService {
                 cookie.toString()
         );
 
-//            Date expiryDate = jwtUtil.extractExpirationDate(refreshToken);
+        RefreshToken refreshTokenEntity = new RefreshToken();
+        refreshTokenEntity.setToken(refreshToken);
+        refreshTokenEntity.setUser(user);
+        refreshTokenEntity.setRevoked(false);
 
-            RefreshToken newRefreshToken = new RefreshToken();
+        refreshTokenRepository.save(refreshTokenEntity);
 
-            newRefreshToken.setToken(refreshToken);
-            newRefreshToken.setUser(user);
-            newRefreshToken.setRevoked(false);
-//            newRefreshToken.setExpiryDate(
-//                    expiryDate.toInstant()
-//                            .atZone(ZoneId.systemDefault())
-//                            .toLocalDateTime()
-//            );
-
-            refreshTokenRepository.save(newRefreshToken);
-
-            return new LoginResponse(accessToken);
+        return new LoginResponse(accessToken);
     }
+
 
     @Transactional
     public RefreshResponse refreshToken(
@@ -159,12 +159,20 @@ public class AuthService {
 
         refreshTokenRepository.save(newStoredRefreshToken);
 
+
+        Date expiryDate = jwtUtil.extractExpirationDate(newRefreshToken);
+
+        long secondsUntilExpiry = Math.max(
+                0,
+                (expiryDate.getTime() - System.currentTimeMillis()) / 1000
+        );
+
         ResponseCookie cookie = ResponseCookie
                 .from("refreshToken", newRefreshToken)
-                .path("/")
                 .httpOnly(true)
-                .secure(false)
-                .maxAge(Duration.ofDays(7))
+                .secure(false) // Local HTTP development only
+                .path("/auth")
+                .maxAge(Duration.ofSeconds(secondsUntilExpiry))
                 .sameSite("Strict")
                 .build();
 
@@ -180,7 +188,6 @@ public class AuthService {
     public void logout(String refreshToken, HttpServletResponse response) {
 
         if(refreshToken != null){
-
             RefreshToken storedToken =
                     refreshTokenRepository.findByToken(refreshToken)
                             .orElse(null);

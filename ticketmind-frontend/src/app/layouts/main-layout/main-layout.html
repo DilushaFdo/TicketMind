@@ -45,10 +45,10 @@
     </mat-nav-list>
 
     <div class="sidebar-footer">
-      <a mat-list-item routerLink="/login" (click)="closeSidebar()">
+      <button mat-list-item type="button" (click)="logout()">
         <mat-icon matListItemIcon>logout</mat-icon>
         <span matListItemTitle>Logout</span>
-      </a>
+      </button>
     </div>
   </aside>
 

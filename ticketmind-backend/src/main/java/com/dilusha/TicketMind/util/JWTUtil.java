@@ -67,23 +67,17 @@ public class JWTUtil {
     }
 
     public boolean validateToken(String token, UserDetails userDetails) {
-        final String username = extractUsername(token);
+
+        String username = extractUsername(token);
+        String tokenType = extractTokenType(token);
 
         return username.equals(userDetails.getUsername())
+                && "access".equals(tokenType)
                 && !isTokenExpired(token);
     }
 
-    public boolean isTokenExpired(String token){
-
-        Date expiration =
-                Jwts.parser()
-                        .verifyWith(getSignKey())
-                        .build()
-                        .parseSignedClaims(token)
-                        .getPayload()
-                        .getExpiration();
-
-
+    public boolean isTokenExpired(String token) {
+        Date expiration = extractExpirationDate(token);
         return expiration.before(new Date());
     }
 

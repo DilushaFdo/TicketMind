@@ -32,16 +32,18 @@
         <span matListItemTitle>My Tickets</span>
       </a>
 
-      <a
-        mat-list-item
-        routerLink="/tickets/all"
-        routerLinkActive="active"
-        [routerLinkActiveOptions]="{ exact: true }"
-        (click)="closeSidebar()"
-      >
-        <mat-icon matListItemIcon>list_alt</mat-icon>
-        <span matListItemTitle>All Tickets</span>
-      </a>
+      @if (userRole() === 'ADMIN' || userRole() === 'SUPPORT_AGENT') {
+        <a
+          mat-list-item
+          routerLink="/tickets/all"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: true }"
+          (click)="closeSidebar()"
+        >
+          <mat-icon matListItemIcon>list_alt</mat-icon>
+          <span matListItemTitle>All Tickets</span>
+        </a>
+      }
     </mat-nav-list>
 
     <div class="sidebar-footer">

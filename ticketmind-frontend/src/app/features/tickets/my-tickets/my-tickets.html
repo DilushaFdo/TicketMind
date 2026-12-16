@@ -25,7 +25,7 @@
       <mat-card-content>
         <mat-icon>confirmation_number</mat-icon>
         <span>Total Tickets</span>
-        <h2>{{ tickets.length }}</h2>
+        <h2>{{ tickets().length }}</h2>
       </mat-card-content>
     </mat-card>
 
@@ -33,7 +33,7 @@
       <mat-card-content>
         <mat-icon>pending_actions</mat-icon>
         <span>Open Tickets</span>
-        <h2>{{ tickets.filter((t) => t.status === 'OPEN').length }}</h2>
+        <h2>{{ tickets().filter((t) => t.status === 'OPEN').length }}</h2>
       </mat-card-content>
     </mat-card>
 
@@ -41,7 +41,7 @@
       <mat-card-content>
         <mat-icon>check_circle</mat-icon>
         <span>Resolved Tickets</span>
-        <h2>{{ tickets.filter((t) => t.status === 'RESOLVED').length }}</h2>
+        <h2>{{ tickets().filter((t) => t.status === 'RESOLVED').length }}</h2>
       </mat-card-content>
     </mat-card>
   </div>
@@ -102,7 +102,7 @@
               <mat-option value="LOW">Low</mat-option>
               <mat-option value="MEDIUM">Medium</mat-option>
               <mat-option value="HIGH">High</mat-option>
-              <mat-option value="URGENT">Urgent</mat-option>
+              <mat-option value="CRITICAL">Critical</mat-option>
             </mat-select>
           </mat-form-field>
 
@@ -125,7 +125,7 @@
       </div>
 
       <!-- Loading -->
-      @if (isLoading) {
+      @if (isLoading()) {
         <div class="loading-state">
           <mat-spinner diameter="40"></mat-spinner>
           <p>Loading tickets...</p>
@@ -133,17 +133,17 @@
       }
 
       <!-- Error -->
-      @else if (errorMessage) {
+      @else if (errorMessage()) {
         <div class="error-state">
           <mat-icon color="warn">error_outline</mat-icon>
-          <p>{{ errorMessage }}</p>
+          <p>{{ errorMessage() }}</p>
 
           <button matButton="outlined" (click)="refreshTickets()">Try Again</button>
         </div>
       }
 
       <!-- No Tickets -->
-      @else if (hasLoaded && tickets.length === 0) {
+      @else if (hasLoaded() && tickets().length === 0) {
         <div class="empty-state">
           <mat-icon>confirmation_number</mat-icon>
           <h3>No tickets yet</h3>
@@ -214,7 +214,7 @@
               <th mat-header-cell *matHeaderCellDef>Assigned Agent</th>
 
               <td mat-cell *matCellDef="let ticket">
-                {{ getAssignedAgentName(ticket.assignedAgentId) }}
+                {{ getAssignedAgentName(ticket) }}
               </td>
             </ng-container>
 

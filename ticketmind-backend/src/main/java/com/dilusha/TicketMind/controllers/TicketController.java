@@ -27,10 +27,33 @@ public class TicketController {
         );
     }
 
-    @GetMapping("/{ticketId}")
-    public ResponseEntity<TicketResponse> getTicketById(@PathVariable int ticketId){
+
+    @GetMapping("/my")
+    public ResponseEntity<List<TicketsResponse>> getMyTickets() {
         return ResponseEntity.ok(
-                ticketService.getTicketById(ticketId));
+                ticketService.getMyTickets()
+        );
+    }
+
+    @GetMapping("/all")
+    public ResponseEntity<List<TicketsResponse>> getAllActiveTickets() {
+        return ResponseEntity.ok(
+                ticketService.getAllActiveTickets()
+        );
+    }
+
+    @GetMapping("/assigned")
+    public ResponseEntity<List<TicketsResponse>> getAssignedTickets() {
+        return ResponseEntity.ok(
+                ticketService.getAssignedTickets()
+        );
+    }
+
+
+
+    @GetMapping("/{ticketId}")
+    public TicketsResponse getTicketById(@PathVariable int ticketId) {
+        return ticketService.getTicketById(ticketId);
     }
 
     @Operation(security = @SecurityRequirement(name = "Bearer Authentication"))

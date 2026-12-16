@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, OnInit, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 
@@ -35,44 +35,63 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
   templateUrl: './all-tickets.html',
   styleUrl: './all-tickets.scss',
 })
-export class AllTickets {
-  tickets: Ticket[] = [];
+export class AllTickets implements OnInit {
+  // Reactive ticket data
+  tickets = signal<Ticket[]>([]);
+
   agents: SupportAgent[] = [];
 
+  // Filters
   searchTerm = '';
   selectedAgentId: number | null = null;
   selectedStatus = 'ALL';
   selectedPriority = 'ALL';
 
+  // Pagination and sorting
   currentPage = 1;
   pageSize = 5;
   sortBy = 'NEWEST';
 
-  isLoading = false;
-  errorMessage = '';
-  hasLoaded = false;
+  // Reactive loading states
+  isLoading = signal(false);
+  errorMessage = signal('');
+  hasLoaded = signal(false);
 
   constructor(
     private ticketService: TicketService,
     private router: Router,
-  ) {
+  ) {}
+
+  ngOnInit(): void {
+    this.loadSupportAgents();
     this.loadTickets();
   }
 
   loadTickets(): void {
-    this.isLoading = true;
-    this.errorMessage = '';
+    this.isLoading.set(true);
+    this.errorMessage.set('');
 
-    try {
-      this.tickets = this.ticketService.getTickets();
-      this.agents = this.ticketService.getAgents();
-      this.hasLoaded = true;
-    } catch (error) {
-      console.error('Error loading all tickets:', error);
-      this.errorMessage = 'Unable to load tickets. Please try again.';
-    } finally {
-      this.isLoading = false;
-    }
+    this.ticketService.getAllTickets().subscribe({
+      next: (tickets: Ticket[]) => {
+        this.tickets.set(tickets);
+
+        this.hasLoaded.set(true);
+        this.isLoading.set(false);
+
+        if (this.currentPage > this.totalPages && this.totalPages > 0) {
+          this.currentPage = this.totalPages;
+        }
+      },
+
+      error: (error) => {
+        console.error('Failed to load tickets:', error);
+
+        this.errorMessage.set('Unable to load tickets. Please try again.');
+
+        this.isLoading.set(false);
+        this.hasLoaded.set(true);
+      },
+    });
   }
 
   refreshTickets(): void {
@@ -89,21 +108,21 @@ export class AllTickets {
       return 'Unassigned';
     }
 
-    const agent = this.ticketService.getAgentById(agentId);
+    const agent = this.getAgentById(agentId);
     return agent?.name ?? 'Unknown Agent';
   }
 
   get filteredTickets(): Ticket[] {
     const search = this.searchTerm.toLowerCase().trim();
 
-    const filtered = this.tickets.filter((ticket) => {
+    const filtered = this.tickets().filter((ticket) => {
       const matchesSearch =
         ticket.title.toLowerCase().includes(search) ||
         ticket.description.toLowerCase().includes(search) ||
         ticket.id.toString().includes(search);
 
       const matchesAgent =
-        this.selectedAgentId === null || ticket.assignedAgentId === this.selectedAgentId;
+        this.selectedAgentId === null || ticket.assignedTo?.id === this.selectedAgentId;
 
       const matchesStatus = this.selectedStatus === 'ALL' || ticket.status === this.selectedStatus;
 
@@ -114,7 +133,7 @@ export class AllTickets {
     });
 
     const priorityOrder: Record<string, number> = {
-      URGENT: 4,
+      CRITICAL: 4,
       HIGH: 3,
       MEDIUM: 2,
       LOW: 1,
@@ -167,5 +186,20 @@ export class AllTickets {
     this.selectedPriority = 'ALL';
     this.sortBy = 'NEWEST';
     this.currentPage = 1;
+  }
+
+  loadSupportAgents(): void {
+    this.ticketService.getSupportAgents().subscribe({
+      next: (agents) => {
+        this.agents = agents;
+      },
+      error: (error) => {
+        console.error('Failed to load support agents:', error);
+      },
+    });
+  }
+
+  getAgentById(agentId: number): SupportAgent | undefined {
+    return this.agents.find((agent) => agent.id === agentId);
   }
 }

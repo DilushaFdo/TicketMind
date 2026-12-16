@@ -1,18 +1,20 @@
+
 package com.dilusha.TicketMind.services;
 
 import com.dilusha.TicketMind.dto.TicketCommentRequest;
 import com.dilusha.TicketMind.dto.TicketCommentResponse;
 import com.dilusha.TicketMind.dto.UserSummaryResponse;
 import com.dilusha.TicketMind.enums.Role;
+import com.dilusha.TicketMind.enums.TicketHistoryAction;
 import com.dilusha.TicketMind.models.Ticket;
 import com.dilusha.TicketMind.models.TicketComment;
+import com.dilusha.TicketMind.models.User;
 import com.dilusha.TicketMind.repositories.TicketCommentRepository;
 import com.dilusha.TicketMind.repositories.TicketRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import com.dilusha.TicketMind.models.User;
 
 import java.util.List;
 
@@ -23,6 +25,7 @@ public class TicketCommentService {
     private final TicketCommentRepository commentRepository;
     private final TicketRepository ticketRepository;
     private final AuthService authService;
+    private final TicketHistoryService ticketHistoryService;
 
     @Transactional
     public TicketCommentResponse addComment(
@@ -39,11 +42,19 @@ public class TicketCommentService {
         validateTicketAccess(ticket, currentUser);
 
         TicketComment comment = new TicketComment();
-        comment.setContent(request.getContent());
+        comment.setContent(request.getContent().trim());
         comment.setTicket(ticket);
         comment.setUser(currentUser);
 
         TicketComment saved = commentRepository.save(comment);
+
+        ticketHistoryService.recordHistory(
+                ticket,
+                currentUser,
+                TicketHistoryAction.COMMENT_ADDED,
+                null,
+                "Comment added"
+        );
 
         return mapComment(saved);
     }

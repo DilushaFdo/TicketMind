@@ -1,19 +1,19 @@
 <div class="dashboard">
-  @if (isLoading) {
+  @if (isLoading()) {
     <div class="loading-state">
       <mat-spinner diameter="40"></mat-spinner>
       <p>Loading dashboard...</p>
     </div>
-  } @else if (errorMessage) {
+  } @else if (errorMessage()) {
     <mat-card class="error-state">
       <mat-card-content>
         <mat-icon color="warn">error_outline</mat-icon>
-        <p>{{ errorMessage }}</p>
+        <p>{{ errorMessage() }}</p>
 
         <button matButton="outlined" type="button" (click)="loadDashboard()">Try Again</button>
       </mat-card-content>
     </mat-card>
-  } @else if (hasLoaded) {
+  } @else if (hasLoaded()) {
     <div class="dashboard-header">
       <h1>Dashboard</h1>
       <p>Welcome to TicketMind Support Platform.</p>
@@ -67,12 +67,12 @@
       <div class="section-header">
         <h2>Recent Tickets</h2>
 
-        <a matButton="outlined" routerLink="/tickets"> View All </a>
+        <a matButton="outlined" routerLink="/tickets">View All</a>
       </div>
 
-      @if (recentTickets.length > 0) {
+      @if (recentTickets().length > 0) {
         <div class="recent-tickets-list">
-          @for (ticket of recentTickets; track ticket.id) {
+          @for (ticket of recentTickets(); track ticket.id) {
             <mat-card class="recent-ticket-card" [routerLink]="['/tickets', ticket.id]">
               <mat-card-content>
                 <div class="ticket-info">
@@ -90,7 +90,7 @@
                   </span>
                 </div>
 
-                <mat-icon class="ticket-arrow"> chevron_right </mat-icon>
+                <mat-icon class="ticket-arrow">chevron_right</mat-icon>
               </mat-card-content>
             </mat-card>
           }

@@ -7,6 +7,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatListModule } from '@angular/material/list';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
+import { AuthStateService } from '../../core/services/auth-state.service';
 
 @Component({
   selector: 'app-main-layout',
@@ -25,6 +26,10 @@ import { AuthService } from '../../core/services/auth.service';
 })
 export class MainLayout {
   isSidebarOpen = false;
+
+  private readonly authState = inject(AuthStateService);
+
+  readonly userRole = inject(AuthStateService).userRole;
 
   toggleSidebar(): void {
     this.isSidebarOpen = !this.isSidebarOpen;

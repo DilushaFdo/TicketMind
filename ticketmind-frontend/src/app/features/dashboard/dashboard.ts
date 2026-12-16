@@ -1,4 +1,5 @@
-import { Component } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 
 import { TicketService } from '../../core/services/ticket.service';
@@ -6,18 +7,25 @@ import { Ticket } from '../../core/models/ticket.model';
 
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
-import { MatButtonModule } from '@angular/material/button';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [RouterLink, MatCardModule, MatIconModule, MatButtonModule, MatProgressSpinnerModule],
+  imports: [CommonModule, RouterLink, MatCardModule, MatIconModule, MatProgressSpinnerModule],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',
 })
+export class Dashboard implements OnInit {
+  private ticketService = inject(TicketService);
 
-export class Dashboard {
+  tickets = signal<Ticket[]>([]);
+  recentTickets = signal<Ticket[]>([]);
+
+  isLoading = signal(true);
+  errorMessage = signal('');
+  hasLoaded = signal(false);
+
   stats = {
     totalTickets: 0,
     openTickets: 0,
@@ -25,35 +33,42 @@ export class Dashboard {
     resolvedTickets: 0,
   };
 
-  recentTickets: Ticket[] = [];
-
-  isLoading = false;
-  errorMessage = '';
-  hasLoaded = false;
-
-  constructor(private ticketService: TicketService) {
+  ngOnInit(): void {
     this.loadDashboard();
   }
 
   loadDashboard(): void {
-    this.isLoading = true;
-    this.errorMessage = '';
+    this.isLoading.set(true);
+    this.errorMessage.set('');
 
-    try {
-      this.stats = this.ticketService.getDashboardStats();
+    this.ticketService.getMyTickets().subscribe({
+      next: (tickets: Ticket[]) => {
+        this.tickets.set(tickets);
 
-      this.recentTickets = this.ticketService
-        .getTickets()
-        .slice()
-        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-        .slice(0, 5);
+        this.stats = {
+          totalTickets: tickets.length,
+          openTickets: tickets.filter((ticket) => ticket.status === 'OPEN').length,
+          inProgressTickets: tickets.filter((ticket) => ticket.status === 'IN_PROGRESS').length,
+          resolvedTickets: tickets.filter((ticket) => ticket.status === 'RESOLVED').length,
+        };
 
-      this.hasLoaded = true;
-    } catch (error) {
-      console.error('Error loading dashboard:', error);
-      this.errorMessage = 'Unable to load dashboard data. Please try again.';
-    } finally {
-      this.isLoading = false;
-    }
+        this.recentTickets.set(
+          [...tickets]
+            .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+            .slice(0, 5),
+        );
+
+        this.isLoading.set(false);
+        this.hasLoaded.set(true);
+      },
+
+      error: (error) => {
+        console.error('Failed to load dashboard:', error);
+
+        this.errorMessage.set('Failed to load dashboard data.');
+        this.isLoading.set(false);
+        this.hasLoaded.set(true);
+      },
+    });
   }
 }

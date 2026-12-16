@@ -1,7 +1,11 @@
 export interface TicketComment {
   id: number;
-  ticketId: number;
-  author: string;
   content: string;
+  user: {
+    id: number;
+    username: string;
+    firstName: string;
+    lastName: string;
+  };
   createdAt: string;
 }

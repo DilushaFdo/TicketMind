@@ -38,6 +38,7 @@ public class JWTUtil {
                     .setSubject(user.getUsername())
                     .claim("type", "access")
                     .claim("role", user.getRole().name())
+                    .claim("userId", user.getId())
                     .setIssuedAt(new Date(System.currentTimeMillis()))
                     .expiration(new Date(System.currentTimeMillis() + expirationTime))
                     .signWith(getSignKey())

@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { Router } from '@angular/router';
 
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
@@ -11,6 +11,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 
 @Component({
   selector: 'app-create-ticket',
@@ -23,12 +24,17 @@ import { MatIconModule } from '@angular/material/icon';
     MatSelectModule,
     MatButtonModule,
     MatIconModule,
+    MatProgressSpinnerModule,
   ],
   templateUrl: './create-ticket.html',
   styleUrl: './create-ticket.scss',
 })
 export class CreateTicket {
   ticketForm: FormGroup;
+
+  // Reactive UI states
+  isSubmitting = signal(false);
+  errorMessage = signal('');
 
   constructor(
     private fb: FormBuilder,
@@ -48,17 +54,37 @@ export class CreateTicket {
   }
 
   onSubmit(): void {
+    if (this.isSubmitting()) return;
+
     if (this.ticketForm.invalid) {
       this.ticketForm.markAllAsTouched();
       return;
     }
 
-    this.ticketService.createTicket(this.ticketForm.value);
+    this.isSubmitting.set(true);
+    this.errorMessage.set('');
 
-    this.router.navigate(['/tickets']);
+    this.ticketService.createTicket(this.ticketForm.value).subscribe({
+      next: (response) => {
+        console.log('Ticket created successfully:', response);
+
+        this.isSubmitting.set(false);
+        this.router.navigate(['/tickets']);
+      },
+
+      error: (error) => {
+        console.error('Error creating ticket:', error);
+
+        this.errorMessage.set('Unable to create ticket. Please try again.');
+
+        this.isSubmitting.set(false);
+      },
+    });
   }
 
   cancel(): void {
+    if (this.isSubmitting()) return;
+
     this.router.navigate(['/tickets']);
   }
 }

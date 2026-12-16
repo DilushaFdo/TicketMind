@@ -1,5 +1,23 @@
 <div class="ticket-details-page">
-  @if (ticket) {
+  @if (isLoading()) {
+    <div class="loading-state">
+      <mat-spinner diameter="40"></mat-spinner>
+      <p>Loading ticket details...</p>
+    </div>
+  } @else if (errorMessage()) {
+    <mat-card class="not-found">
+      <mat-icon>error_outline</mat-icon>
+      <h2>Unable to Load Ticket</h2>
+      <p>{{ errorMessage() }}</p>
+
+      <button matButton="filled" type="button" (click)="loadTicket()">
+        <mat-icon>refresh</mat-icon>
+        Try Again
+      </button>
+
+      <button matButton="outlined" type="button" (click)="goBack()">Back to Tickets</button>
+    </mat-card>
+  } @else if (ticket(); as currentTicket) {
     <!-- Page Header -->
     <div class="page-header">
       <div>
@@ -18,29 +36,31 @@
       <!-- Ticket Header -->
       <div class="ticket-card-header">
         <div>
-          <span class="ticket-id">Ticket #{{ ticket.id }}</span>
+          <span class="ticket-id">Ticket #{{ currentTicket.id }}</span>
 
           @if (!isEditMode) {
-            <h2>{{ ticket.title }}</h2>
+            <h2>{{ currentTicket.title }}</h2>
           }
         </div>
 
         @if (!isEditMode) {
           <div class="ticket-actions">
-            <button matButton="outlined" type="button" (click)="enableEditMode()">
-              <mat-icon>edit</mat-icon>
-              Edit Ticket
-            </button>
+            @if (canManagePriority() || isTicketOwner(currentTicket)) {
+              <button matButton="outlined" type="button" (click)="enableEditMode()">
+                <mat-icon>edit</mat-icon>
+                Edit Ticket
+              </button>
 
-            <button
-              matButton="outlined"
-              class="delete-ticket-button"
-              type="button"
-              (click)="deleteTicket()"
-            >
-              <mat-icon>delete</mat-icon>
-              Delete Ticket
-            </button>
+              <button
+                matButton="outlined"
+                class="delete-ticket-button"
+                type="button"
+                (click)="deleteTicket()"
+              >
+                <mat-icon>delete</mat-icon>
+                Delete Ticket
+              </button>
+            }
           </div>
         }
 
@@ -48,10 +68,20 @@
           <mat-form-field appearance="outline">
             <mat-label>Ticket Status</mat-label>
 
-            <mat-select [value]="ticket.status" (selectionChange)="updateStatus($event.value)">
-              <mat-option value="OPEN">Open</mat-option>
-              <mat-option value="IN_PROGRESS">In Progress</mat-option>
-              <mat-option value="RESOLVED">Resolved</mat-option>
+            <mat-select
+              [value]="currentTicket.status"
+              (selectionChange)="updateStatus($event.value)"
+              [disabled]="getAvailableStatusTransitions(currentTicket.status).length === 0"
+            >
+              <mat-option [value]="currentTicket.status">
+                {{ currentTicket.status.replace('_', ' ') }}
+              </mat-option>
+
+              @for (status of getAvailableStatusTransitions(currentTicket.status); track status) {
+                <mat-option [value]="status">
+                  {{ status.replace('_', ' ') }}
+                </mat-option>
+              }
             </mat-select>
           </mat-form-field>
         </div>
@@ -63,7 +93,6 @@
           <h3>Edit Ticket Information</h3>
 
           <form #editForm="ngForm" (ngSubmit)="saveChanges(editForm)">
-            <!-- Title -->
             <mat-form-field appearance="outline" class="full-width">
               <mat-label>Title</mat-label>
 
@@ -87,10 +116,9 @@
                 </mat-error>
               }
 
-              <mat-hint>{{ editTitle.length }}/100 characters</mat-hint>
+              <mat-hint> {{ editTitle.length }}/100 characters </mat-hint>
             </mat-form-field>
 
-            <!-- Description -->
             <mat-form-field appearance="outline" class="full-width">
               <mat-label>Description</mat-label>
 
@@ -115,7 +143,7 @@
                 </mat-error>
               }
 
-              <mat-hint>{{ editDescription.length }}/1000 characters</mat-hint>
+              <mat-hint> {{ editDescription.length }}/1000 characters </mat-hint>
             </mat-form-field>
 
             <div class="edit-actions">
@@ -136,40 +164,40 @@
           <label>Priority</label>
 
           @if (!isEditMode) {
-            <span class="priority-badge" [class]="ticket.priority.toLowerCase()">
-              {{ ticket.priority }}
+            <span class="priority-badge" [class]="currentTicket.priority.toLowerCase()">
+              {{ currentTicket.priority }}
             </span>
           } @else {
-            <mat-form-field appearance="outline">
-              <mat-label>Priority</mat-label>
+            @if (canManagePriority()) {
+              <mat-form-field appearance="outline">
+                <mat-label>Priority</mat-label>
 
-              <mat-select [(ngModel)]="editPriority">
-                <mat-option value="LOW">Low</mat-option>
-                <mat-option value="MEDIUM">Medium</mat-option>
-                <mat-option value="HIGH">High</mat-option>
-                <mat-option value="URGENT">Urgent</mat-option>
-              </mat-select>
-            </mat-form-field>
+                <mat-select [(ngModel)]="editPriority" name="editPriority" required>
+                  <mat-option value="LOW">Low</mat-option>
+                  <mat-option value="MEDIUM">Medium</mat-option>
+                  <mat-option value="HIGH">High</mat-option>
+                  <mat-option value="CRITICAL">Critical</mat-option>
+                </mat-select>
+              </mat-form-field>
+            }
           }
         </div>
 
         <div class="info-item">
           <label>Created Date</label>
-          <span>{{ ticket.createdAt }}</span>
+          <span>{{ currentTicket.createdAt | date: 'medium' }}</span>
         </div>
       </div>
 
       <!-- Ticket Assignment -->
-      <div class="assignment-section">
-        <h3>Ticket Assignment</h3>
+      @if (canManagePriority()) {
+        <div class="assignment-section">
+          <h3>Ticket Assignment</h3>
 
-        <div class="assignment-control">
-          <mat-form-field appearance="outline" class="assignment-field">
-            <mat-label>Assign to Support Agent</mat-label>
+          <mat-form-field appearance="outline">
+            <mat-label>Assign Support Agent</mat-label>
 
-            <mat-select [(ngModel)]="selectedAgentId">
-              <mat-option [value]="null">Unassigned</mat-option>
-
+            <mat-select [(ngModel)]="selectedAgentId" name="selectedAgentId">
               @for (agent of agents; track agent.id) {
                 <mat-option [value]="agent.id">
                   {{ agent.name }}
@@ -178,32 +206,51 @@
             </mat-select>
           </mat-form-field>
 
-          <button matButton="filled" type="button" (click)="assignAgent()">
+          <button
+            matButton="filled"
+            type="button"
+            (click)="assignAgent()"
+            [disabled]="selectedAgentId === null"
+          >
             <mat-icon>person_add</mat-icon>
-            Save Assignment
+            Assign Agent
           </button>
         </div>
+      } @else {
+        <div class="assignment-section">
+          <h3>Ticket Assignment</h3>
 
-        @if (selectedAgentId) {
-          <p>
-            Assigned to:
-            <strong>{{ ticketService.getAgentById(selectedAgentId)?.name }}</strong>
-          </p>
-        } @else {
-          <p>This ticket is currently unassigned.</p>
-        }
-      </div>
+          @if (currentTicket.assignedTo) {
+            <p>
+              Assigned to:
+              <strong>
+                {{ currentTicket.assignedTo.firstName }}
+                {{ currentTicket.assignedTo.lastName }}
+              </strong>
+            </p>
+          } @else {
+            <p>This ticket is currently unassigned.</p>
+          }
+        </div>
+      }
 
-      <!-- Comments -->
+      <!-- Comments Section -->
       <div class="comments-section">
-        <h3>Comments ({{ comments.length }})</h3>
+        <h3>Comments ({{ comments().length }})</h3>
 
-        @if (comments.length > 0) {
+        @if (commentError()) {
+          <p class="error-message">{{ commentError() }}</p>
+        }
+
+        @if (comments().length > 0) {
           <div class="comments-list">
-            @for (comment of comments; track comment.id) {
+            @for (comment of comments(); track comment.id) {
               <mat-card class="comment-card">
                 <div class="comment-header">
-                  <strong>{{ comment.author }}</strong>
+                  <strong>
+                    {{ comment.user.firstName }}
+                    {{ comment.user.lastName }}
+                  </strong>
 
                   <span>
                     {{ comment.createdAt | date: 'medium' }}
@@ -230,63 +277,131 @@
               [(ngModel)]="newComment"
               placeholder="Write your comment..."
               rows="4"
+              maxlength="3000"
+              [disabled]="isAddingComment()"
             ></textarea>
           </mat-form-field>
 
-          <button
-            matButton="filled"
-            type="button"
-            (click)="addComment()"
-            [disabled]="!newComment.trim()"
-          >
-            <mat-icon>send</mat-icon>
-            Post Comment
-          </button>
+          @if (isAddingComment()) {
+            <button matButton="filled" type="button" disabled>
+              <mat-spinner diameter="18"></mat-spinner>
+              Posting...
+            </button>
+          } @else {
+            <button
+              matButton="filled"
+              type="button"
+              (click)="addComment()"
+              [disabled]="!newComment.trim()"
+            >
+              <mat-icon>send</mat-icon>
+              Post Comment
+            </button>
+          }
         </div>
       </div>
 
-      <!-- Activity History -->
+      <!-- Activity History Section -->
       <div class="activity-section">
         <h3>Activity History</h3>
 
-        @if (activities.length > 0) {
-          <div class="activity-timeline">
-            @for (activity of activities; track activity.id) {
+        @if (activityError()) {
+          <p class="error-message">{{ activityError() }}</p>
+
+          <button matButton="outlined" type="button" (click)="loadActivities()">
+            <mat-icon>refresh</mat-icon>
+            Retry
+          </button>
+        } @else if (isLoadingActivities()) {
+          <div class="loading-state">
+            <mat-spinner diameter="30"></mat-spinner>
+            <p>Loading activity history...</p>
+          </div>
+        } @else if (activities().length === 0) {
+          <p class="no-comments">No activity recorded yet.</p>
+        } @else {
+          <div class="activity-list">
+            @for (activity of activities(); track activity.id) {
               <div class="activity-item">
-                <div class="activity-marker"></div>
+                <div class="activity-icon">
+                  <mat-icon>
+                    @switch (activity.action) {
+                      @case ('CREATED') {
+                        add_circle
+                      }
+                      @case ('UPDATED') {
+                        edit
+                      }
+                      @case ('STATUS_CHANGED') {
+                        sync_alt
+                      }
+                      @case ('ASSIGNED') {
+                        person_add
+                      }
+                      @case ('UNASSIGNED') {
+                        person_remove
+                      }
+                      @case ('COMMENT_ADDED') {
+                        comment
+                      }
+                      @case ('DELETED') {
+                        delete
+                      }
+                      @default {
+                        history
+                      }
+                    }
+                  </mat-icon>
+                </div>
 
                 <div class="activity-content">
-                  <p class="activity-description">
-                    {{ activity.description }}
+                  <strong>
+                    {{ activity.performedBy.firstName }}
+                    {{ activity.performedBy.lastName }}
+                  </strong>
+
+                  <p>
+                    @switch (activity.action) {
+                      @case ('CREATED') {
+                        created this ticket
+                      }
+                      @case ('UPDATED') {
+                        updated ticket information
+                      }
+                      @case ('STATUS_CHANGED') {
+                        changed status from
+                        <strong>{{ activity.oldValue }}</strong>
+                        to
+                        <strong>{{ activity.newValue }}</strong>
+                      }
+                      @case ('ASSIGNED') {
+                        assigned the ticket to
+                        <strong>{{ activity.newValue }}</strong>
+                      }
+                      @case ('UNASSIGNED') {
+                        removed the ticket assignment
+                      }
+                      @case ('COMMENT_ADDED') {
+                        added a comment
+                      }
+                      @case ('DELETED') {
+                        deleted this ticket
+                      }
+                      @default {
+                        performed an action
+                      }
+                    }
                   </p>
 
-                  <div class="activity-meta">
-                    <span>{{ activity.performedBy }}</span>
-
-                    <span>
-                      {{ activity.createdAt | date: 'medium' }}
-                    </span>
-                  </div>
+                  <span class="activity-date">
+                    {{ activity.createdAt | date: 'medium' }}
+                  </span>
                 </div>
               </div>
             }
           </div>
-        } @else {
-          <p class="empty-activity">No activity recorded yet.</p>
         }
       </div>
-    </mat-card>
-  } @else {
-    <!-- Ticket Not Found -->
-    <mat-card class="not-found">
-      <mat-icon>search_off</mat-icon>
-      <h2>Ticket Not Found</h2>
-      <p>The ticket you're looking for doesn't exist.</p>
-
-      <button matButton="filled" type="button" (click)="goBack()">
-        <mat-icon>arrow_back</mat-icon>
-        Back to Tickets
-      </button>
     </mat-card>
   }
 </div>

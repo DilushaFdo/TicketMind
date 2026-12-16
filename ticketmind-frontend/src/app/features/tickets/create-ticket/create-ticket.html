@@ -6,7 +6,7 @@
       <p>Describe your issue and our support team will assist you.</p>
     </div>
 
-    <button matButton="outlined" type="button" (click)="cancel()">
+    <button matButton="outlined" type="button" (click)="cancel()" [disabled]="isSubmitting()">
       <mat-icon>arrow_back</mat-icon>
       Back to Tickets
     </button>
@@ -16,12 +16,20 @@
   <mat-card class="form-card">
     <mat-card-header>
       <mat-card-title>Ticket Information</mat-card-title>
-      <mat-card-subtitle
-        >Fill in the details below to submit your support request.</mat-card-subtitle
-      >
+      <mat-card-subtitle>
+        Fill in the details below to submit your support request.
+      </mat-card-subtitle>
     </mat-card-header>
 
     <mat-card-content>
+      <!-- API Error Message -->
+      @if (errorMessage()) {
+        <div class="error-message">
+          <mat-icon>error_outline</mat-icon>
+          <span>{{ errorMessage() }}</span>
+        </div>
+      }
+
       <form [formGroup]="ticketForm" (ngSubmit)="onSubmit()">
         <!-- Ticket Title -->
         <mat-form-field appearance="outline" class="full-width">
@@ -73,14 +81,14 @@
             ticketForm.get('description')?.hasError('minlength') &&
             ticketForm.get('description')?.touched
           ) {
-            <mat-error>Description must contain at least 10 characters.</mat-error>
+            <mat-error> Description must contain at least 10 characters. </mat-error>
           }
 
           @if (
             ticketForm.get('description')?.hasError('maxlength') &&
             ticketForm.get('description')?.touched
           ) {
-            <mat-error>Description cannot exceed 1000 characters.</mat-error>
+            <mat-error> Description cannot exceed 1000 characters. </mat-error>
           }
 
           <mat-hint align="end">
@@ -96,7 +104,7 @@
             <mat-option value="LOW">Low</mat-option>
             <mat-option value="MEDIUM">Medium</mat-option>
             <mat-option value="HIGH">High</mat-option>
-            <mat-option value="URGENT">Urgent</mat-option>
+            <mat-option value="CRITICAL">Critical</mat-option>
           </mat-select>
 
           @if (
@@ -108,11 +116,13 @@
 
         <!-- Form Actions -->
         <div class="form-actions">
-          <button matButton="outlined" type="button" (click)="cancel()">Cancel</button>
+          <button matButton="outlined" type="button" (click)="cancel()" [disabled]="isSubmitting()">
+            Cancel
+          </button>
 
-          <button matButton="filled" type="submit">
-            <mat-icon>add</mat-icon>
-            Create Ticket
+          <button matButton="filled" type="submit" [disabled]="isSubmitting()">
+            <mat-icon>{{ isSubmitting() ? 'hourglass_empty' : 'add' }}</mat-icon>
+            {{ isSubmitting() ? 'Creating...' : 'Create Ticket' }}
           </button>
         </div>
       </form>

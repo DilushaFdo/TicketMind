@@ -70,12 +70,65 @@ public class TicketService {
             tickets = ticketRepository.findByIsActiveTrue();
 
         } else {
-
             tickets = ticketRepository
                     .findByCreatedByAndIsActiveTrue(currentUser);
         }
-
         return tickets.stream()
+                .map(this::mapTicket)
+                .toList();
+    }
+
+    public List<TicketsResponse> getMyTickets() {
+        User currentUser = authService.getCurrentUser();
+
+        List<Ticket> tickets;
+
+        if (currentUser.getRole() == Role.SUPPORT_AGENT) {
+            tickets = ticketRepository
+                    .findByAssignedToOrCreatedByAndIsActiveTrue(
+                            currentUser,
+                            currentUser
+                    );
+        } else {
+            tickets = ticketRepository
+                    .findByCreatedByAndIsActiveTrue(currentUser);
+        }
+        return tickets.stream()
+                .map(this::mapTicket)
+                .toList();
+    }
+
+
+
+    public List<TicketsResponse> getAllActiveTickets() {
+
+        User currentUser = authService.getCurrentUser();
+
+        if (currentUser.getRole() != Role.ADMIN &&
+                currentUser.getRole() != Role.SUPPORT_AGENT) {
+            throw new AccessDeniedException(
+                    "You are not allowed to view all tickets"
+            );
+        }
+        return ticketRepository.findByIsActiveTrue()
+                .stream()
+                .map(this::mapTicket)
+                .toList();
+    }
+
+
+
+    public List<TicketsResponse> getAssignedTickets() {
+
+        User currentUser = authService.getCurrentUser();
+        if (currentUser.getRole() != Role.SUPPORT_AGENT) {
+            throw new AccessDeniedException(
+                    "Only support agents can view assigned tickets"
+            );
+        }
+        return ticketRepository
+                .findByAssignedToAndIsActiveTrue(currentUser)
+                .stream()
                 .map(this::mapTicket)
                 .toList();
     }
@@ -133,16 +186,24 @@ public class TicketService {
         ticket.setIsActive(false);
     }
 
-    public TicketResponse getTicketById(int ticketId) {
+    public TicketsResponse getTicketById(int ticketId) {
+        User currentUser = authService.getCurrentUser();
+
         Ticket ticket = ticketRepository.findByIdAndIsActiveTrue(ticketId)
                 .orElseThrow(() -> new RuntimeException("Ticket Not Found"));
 
-        return new TicketResponse(
-                ticket.getTitle(),
-                ticket.getDescription(),
-                ticket.getStatus(),
-                ticket.getPriority()
-        );
+        boolean isAdminOrSupport =
+                currentUser.getRole() == Role.ADMIN ||
+                        currentUser.getRole() == Role.SUPPORT_AGENT;
+        boolean isOwner =
+                ticket.getCreatedBy().getId().equals(currentUser.getId());
+
+        if (!isAdminOrSupport && !isOwner) {
+            throw new AccessDeniedException(
+                    "You are not allowed to view this ticket"
+            );
+        }
+        return mapTicket(ticket);
     }
 
     @Transactional
@@ -181,6 +242,7 @@ public class TicketService {
         );
     }
 
+
     @Transactional
     public TicketResponse adminUpdateTicket(
             int ticketId,
@@ -200,9 +262,23 @@ public class TicketService {
                 .orElseThrow(() ->
                         new RuntimeException("Ticket not found"));
 
+        // Capture the old values before updating
+        String oldPriority = ticket.getPriority().name();
+
         ticket.setTitle(request.getTitle());
         ticket.setDescription(request.getDescription());
         ticket.setPriority(request.getPriority());
+
+        // Record priority change in ticket history
+        if (!oldPriority.equals(request.getPriority().name())) {
+            ticketHistoryService.recordHistory(
+                    ticket,
+                    currentUser,
+                    TicketHistoryAction.UPDATED,
+                    "Priority: " + oldPriority,
+                    "Priority: " + request.getPriority().name()
+            );
+        }
 
         return new TicketResponse(
                 ticket.getTitle(),
@@ -211,6 +287,7 @@ public class TicketService {
                 ticket.getPriority()
         );
     }
+
 
     @Transactional
     public TicketResponse updateTicketStatus(
@@ -225,18 +302,6 @@ public class TicketService {
                         new RuntimeException("Ticket not found"));
 
         TicketStatus oldStatus = ticket.getStatus();
-
-        ticket.setStatus(request.getStatus());
-
-        ticketHistoryService.recordHistory(
-                ticket,
-                currentUser,
-                TicketHistoryAction.STATUS_CHANGED,
-                oldStatus.name(),
-                request.getStatus().name()
-        );
-
-        TicketStatus currentStatus = ticket.getStatus();
         TicketStatus newStatus = request.getStatus();
 
         boolean isAdminOrSupport =
@@ -246,7 +311,7 @@ public class TicketService {
         boolean isOwner = ticket.getCreatedBy()
                 .getId().equals(currentUser.getId());
 
-        // Customer can only reopen their own resolved ticket
+        // Validate permissions and transitions before modifying anything.
         if (!isAdminOrSupport) {
 
             if (!isOwner) {
@@ -254,42 +319,46 @@ public class TicketService {
                         "You cannot update this ticket's status");
             }
 
-            if (currentStatus == TicketStatus.RESOLVED &&
-                    newStatus == TicketStatus.OPEN) {
+            // Customers can only reopen their own resolved tickets.
+            if (!(oldStatus == TicketStatus.RESOLVED &&
+                    newStatus == TicketStatus.OPEN)) {
 
-                ticket.setStatus(newStatus);
-
-                return new TicketResponse(
-                        ticket.getTitle(),
-                        ticket.getDescription(),
-                        ticket.getStatus(),
-                        ticket.getPriority()
-                );
+                throw new AccessDeniedException(
+                        "You are not allowed to perform this status transition");
             }
 
-            throw new AccessDeniedException(
-                    "You are not allowed to perform this status transition");
+        } else {
+
+            // Operational transitions for admins and support agents.
+            boolean validTransition =
+                    (oldStatus == TicketStatus.OPEN &&
+                            newStatus == TicketStatus.IN_PROGRESS) ||
+
+                            (oldStatus == TicketStatus.IN_PROGRESS &&
+                                    newStatus == TicketStatus.RESOLVED) ||
+
+                            (oldStatus == TicketStatus.RESOLVED &&
+                                    newStatus == TicketStatus.CLOSED);
+
+            if (!validTransition) {
+                throw new org.springframework.web.server.ResponseStatusException(
+                        org.springframework.http.HttpStatus.BAD_REQUEST,
+                        "Invalid ticket status transition"
+                );
+            }
         }
 
-        // Support agents and admins can perform operational transitions
-        boolean validTransition =
-                (currentStatus == TicketStatus.OPEN &&
-                        newStatus == TicketStatus.IN_PROGRESS) ||
-
-                        (currentStatus == TicketStatus.IN_PROGRESS &&
-                                newStatus == TicketStatus.RESOLVED) ||
-
-                        (currentStatus == TicketStatus.RESOLVED &&
-                                newStatus == TicketStatus.CLOSED);
-
-        if (!validTransition) {
-            throw new org.springframework.web.server.ResponseStatusException(
-                    org.springframework.http.HttpStatus.BAD_REQUEST,
-                    "Invalid ticket status transition"
-            );
-        }
-
+        // Only update after all validations pass.
         ticket.setStatus(newStatus);
+
+        // Record history only after a valid status change.
+        ticketHistoryService.recordHistory(
+                ticket,
+                currentUser,
+                TicketHistoryAction.STATUS_CHANGED,
+                oldStatus.name(),
+                newStatus.name()
+        );
 
         return new TicketResponse(
                 ticket.getTitle(),
@@ -298,6 +367,7 @@ public class TicketService {
                 ticket.getPriority()
         );
     }
+
 
     @Transactional
     public TicketsResponse assignTicket(
@@ -354,4 +424,5 @@ public class TicketService {
 
         return mapTicket(ticket);
     }
+
 }

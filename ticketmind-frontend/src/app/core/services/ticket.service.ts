@@ -1,206 +1,108 @@
-import { Injectable } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+
+import { environment } from '../../../environments/environment';
+
 import { Ticket } from '../models/ticket.model';
 import { TicketComment } from '../models/ticket-comment.model';
+import { TicketCommentRequest } from '../models/ticket-comment-request.model';
 import { SupportAgent } from '../models/support-agent.model';
-import { TicketActivity } from '../models/ticket-activity.model';
+import { TicketHistory } from '../models/tickets/ticket-history.model';
 
 @Injectable({
   providedIn: 'root',
 })
 export class TicketService {
-  private activities: TicketActivity[] = [];
+  private readonly http = inject(HttpClient);
+  private readonly apiUrl = `${environment.apiUrl}/tickets`;
 
-  private tickets: Ticket[] = [
-    {
-      id: 1001,
-      title: 'Unable to login to my account',
-      description: 'I cannot access my account using my credentials.',
-      status: 'OPEN',
-      priority: 'HIGH',
-      createdAt: '2026-11-01',
-      isActive: true,
-    },
-    {
-      id: 1002,
-      title: 'Payment transaction failed',
-      description: 'My payment was unsuccessful but money was deducted.',
-      status: 'IN_PROGRESS',
-      priority: 'URGENT',
-      createdAt: '2026-11-02',
-      isActive: true,
-    },
-  ];
 
-  private comments: TicketComment[] = [];
-
-  private agents: SupportAgent[] = [
-    {
-      id: 1,
-      name: 'Alex Johnson',
-      email: 'alex@example.com',
-    },
-    {
-      id: 2,
-      name: 'Sarah Williams',
-      email: 'sarah@example.com',
-    },
-    {
-      id: 3,
-      name: 'Michael Brown',
-      email: 'michael@example.com',
-    },
-  ];
-
-  getTickets(): Ticket[] {
-    return this.tickets.filter((ticket) => ticket.isActive);
+  // GET  tickets
+  getTicketById(ticketId: number): Observable<Ticket> {
+    return this.http.get<Ticket>(`${this.apiUrl}/${ticketId}`);
   }
 
+  getMyTickets(): Observable<Ticket[]> {
+    return this.http.get<Ticket[]>(`${this.apiUrl}/my`);
+  }
+
+  getAllTickets(): Observable<Ticket[]> {
+    return this.http.get<Ticket[]>(`${this.apiUrl}/all`);
+  }
+
+  getAssignedTickets(): Observable<Ticket[]> {
+    return this.http.get<Ticket[]>(`${this.apiUrl}/assigned`);
+  }
+
+  // CREATE ticket
   createTicket(ticketData: {
     title: string;
     description: string;
     priority: string;
-  }): void {
-    const newTicket: Ticket = {
-      id: Date.now(),
-      ...ticketData,
-      status: 'OPEN',
-      createdAt: new Date().toISOString().split('T')[0],
-      isActive: true
+  }): Observable<Ticket> {
+    return this.http.post<Ticket>(this.apiUrl, ticketData);
+  }
+
+  // GET support agents 
+  getSupportAgents(): Observable<SupportAgent[]> {
+    return this.http.get<SupportAgent[]>(`${environment.apiUrl}/users/support-agents`);
+  }
+
+  // GET comments from backend
+  getComments(ticketId: number): Observable<TicketComment[]> {
+    return this.http.get<TicketComment[]>(`${this.apiUrl}/${ticketId}/comments`);
+  }
+
+  // GET ticket history from backend
+  getTicketHistory(ticketId: number): Observable<TicketHistory[]> {
+    return this.http.get<TicketHistory[]>(`${this.apiUrl}/${ticketId}/history`);
+  }
+
+  // ADD comment through backend
+  addComment(ticketId: number, content: string): Observable<TicketComment> {
+    const request: TicketCommentRequest = {
+      content: content.trim(),
     };
 
-    this.tickets.unshift(newTicket);
-    this.addActivity(newTicket.id, 'Ticket created');
+    return this.http.post<TicketComment>(`${this.apiUrl}/${ticketId}/comments`, request);
   }
 
-  updateTicketStatus(ticketId: number, newStatus: string): void {
-    const ticket = this.tickets.find((ticket) => ticket.id === ticketId);
-
-    if (ticket && ticket.status !== newStatus) {
-      const previousStatus = ticket.status;
-
-      ticket.status = newStatus;
-
-      this.addActivity(ticketId, `Status changed from ${previousStatus} to ${newStatus}`);
-    }
+  // UPDATE ticket status
+  updateTicketStatus(ticketId: number, status: string): Observable<any> {
+    return this.http.patch<any>(`${this.apiUrl}/${ticketId}/status`, { status });
   }
 
-  getComments(ticketId: number): TicketComment[] {
-    return this.comments.filter((comment) => comment.ticketId === ticketId);
+  // ASSIGN ticket
+  assignTicket(ticketId: number, assignedToId: number): Observable<Ticket> {
+    return this.http.patch<Ticket>(`${this.apiUrl}/${ticketId}/assign`, { assignedToId });
   }
 
-  addComment(ticketId: number, content: string): void {
-    const newComment: TicketComment = {
-      id: Date.now(),
-      ticketId: ticketId,
-      author: 'Current User',
-      content: content,
-      createdAt: new Date().toISOString(),
-    };
-
-    this.comments.push(newComment);
-
-    this.addActivity(ticketId, 'Comment added');
+  // UPDATE ticket
+  updateTicket(
+    ticketId: number,
+    ticketData: {
+      title: string;
+      description: string;
+    },
+  ): Observable<any> {
+    return this.http.put<any>(`${this.apiUrl}/${ticketId}`, ticketData);
   }
 
-  getAgents(): SupportAgent[] {
-    return this.agents;
+  // UPDATE ticket as an admin
+  updateTicketAsAdmin(
+    ticketId: number,
+    ticketData: {
+      title: string;
+      description: string;
+      priority: string;
+    },
+  ): Observable<any> {
+    return this.http.put<any>(`${this.apiUrl}/${ticketId}/admin`, ticketData);
   }
 
-  getAgentById(agentId: number): SupportAgent | undefined {
-    return this.agents.find((agent) => agent.id === agentId);
-  }
-
-  assignTicket(ticketId: number, agentId: number | null): void {
-    const ticket = this.tickets.find((ticket) => ticket.id === ticketId);
-
-    if (!ticket || ticket.assignedAgentId === agentId) {
-      return;
-    }
-
-    const previousAgentId = ticket.assignedAgentId ?? null;
-
-    ticket.assignedAgentId = agentId;
-
-    if (agentId === null) {
-      this.addActivity(ticketId, 'Ticket unassigned');
-      return;
-    }
-
-    const agent = this.getAgentById(agentId);
-
-    if (agent) {
-      const description =
-        previousAgentId === null
-          ? `Ticket assigned to ${agent.name}`
-          : `Ticket reassigned to ${agent.name}`;
-
-      this.addActivity(ticketId, description);
-    }
-  }
-
-  getActivities(ticketId: number): TicketActivity[] {
-    return this.activities.filter((activity) => activity.ticketId === ticketId);
-  }
-
-  addActivity(ticketId: number, description: string): void {
-    const newActivity: TicketActivity = {
-      id: Date.now(),
-      ticketId,
-      description,
-      performedBy: 'Current User',
-      createdAt: new Date().toISOString(),
-    };
-
-    this.activities.push(newActivity);
-  }
-
-  getDashboardStats() {
-    const activeTickets = this.getTickets();
-
-    return {
-      totalTickets: activeTickets.length,
-
-      openTickets: activeTickets.filter((ticket) => ticket.status === 'OPEN').length,
-
-      inProgressTickets: activeTickets.filter((ticket) => ticket.status === 'IN_PROGRESS').length,
-
-      resolvedTickets: activeTickets.filter((ticket) => ticket.status === 'RESOLVED').length,
-    };
-  }
-
-  updateTicket(ticketId: number, updatedData: Partial<Ticket>): void {
-    const ticket = this.tickets.find((t) => t.id === ticketId);
-
-    if (!ticket) return;
-
-    const changes: string[] = [];
-
-    if (updatedData.title !== undefined && updatedData.title !== ticket.title) {
-      changes.push('title');
-    }
-
-    if (updatedData.description !== undefined && updatedData.description !== ticket.description) {
-      changes.push('description');
-    }
-
-    if (updatedData.priority !== undefined && updatedData.priority !== ticket.priority) {
-      changes.push('priority');
-    }
-
-    if (changes.length === 0) return;
-
-    Object.assign(ticket, updatedData);
-
-    this.addActivity(ticketId, `Updated ticket ${changes.join(', ')}`);
-  }
-
-  deleteTicket(ticketId: number): void {
-    const ticket = this.tickets.find((t) => t.id === ticketId);
-
-    if (!ticket || !ticket.isActive) return;
-
-    ticket.isActive = false;
-
-    this.addActivity(ticketId, 'Ticket deleted');
+  // DELETE ticket
+  deleteTicket(ticketId: number): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/${ticketId}`);
   }
 }

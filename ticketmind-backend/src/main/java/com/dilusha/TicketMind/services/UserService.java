@@ -10,6 +10,8 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 import java.util.List;
+import com.dilusha.TicketMind.dto.SupportAgentResponse;
+import com.dilusha.TicketMind.enums.Role;
 
 
 @Service
@@ -40,6 +42,17 @@ public class UserService implements UserDetailsService {
         }
         System.out.println("User found");
         return new UserPrincipal(user);
+    }
+
+    public List<SupportAgentResponse> getSupportAgents() {
+        return userRepository.findByRoleAndActiveTrue(Role.SUPPORT_AGENT)
+                .stream()
+                .map(user -> new SupportAgentResponse(
+                        user.getId(),
+                        user.getFirstName() + " " + user.getLastName(),
+                        user.getUsername()
+                ))
+                .toList();
     }
 
 

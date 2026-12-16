@@ -77,12 +77,40 @@ textarea[matInput] {
   min-height: 120px;
 }
 
+// Error Message
+.error-message {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  margin-bottom: 20px;
+  border-radius: 8px;
+  background-color: #ffebee;
+  color: #c62828;
+  font-size: 14px;
+
+  mat-icon {
+    flex-shrink: 0;
+  }
+}
+
 // Form Actions
 .form-actions {
   display: flex;
   justify-content: flex-end;
   gap: 12px;
   margin-top: 4px;
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  mat-spinner {
+    display: inline-block;
+  }
 }
 
 // Responsive Layout

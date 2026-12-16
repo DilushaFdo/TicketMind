@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 
@@ -15,11 +15,11 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { AuthStateService } from '../../../core/services/auth-state.service';
 
 @Component({
   selector: 'app-my-tickets',
   standalone: true,
-
   imports: [
     FormsModule,
     MatPaginatorModule,
@@ -32,40 +32,38 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
     MatIconModule,
     MatProgressSpinnerModule,
   ],
-
   templateUrl: './my-tickets.html',
   styleUrl: './my-tickets.scss',
 })
 export class MyTickets {
-  tickets: Ticket[];
+  tickets = signal<Ticket[]>([]);
 
   agents: SupportAgent[] = [];
 
   selectedAgentId: number | null = null;
-
   searchTerm = '';
-
   selectedStatus = 'ALL';
-
   selectedPriority = 'ALL';
 
   currentPage = 1;
-
   pageSize = 5;
-
   sortBy = 'NEWEST';
 
-  isLoading = false;
-
-  errorMessage = '';
-
-  hasLoaded = false;
+  isLoading = signal(false);
+  errorMessage = signal('');
+  hasLoaded = signal(false);
 
   constructor(
     private ticketService: TicketService,
     private router: Router,
+    private authState: AuthStateService,
   ) {
-    this.tickets = [];
+    const role = this.authState.userRole();
+
+    if (role === 'ADMIN' || role === 'SUPPORT_AGENT') {
+      this.loadSupportAgents();
+    }
+
     this.loadTickets();
   }
 
@@ -77,20 +75,18 @@ export class MyTickets {
     this.router.navigate(['/tickets', ticketId]);
   }
 
-  getAssignedAgentName(agentId?: number | null): string {
-    if (!agentId) {
+  getAssignedAgentName(ticket: Ticket): string {
+    if (!ticket.assignedTo) {
       return 'Unassigned';
     }
 
-    const agent = this.ticketService.getAgentById(agentId);
-
-    return agent?.name ?? 'Unknown Agent';
+    return `${ticket.assignedTo.firstName} ${ticket.assignedTo.lastName}`;
   }
 
   get filteredTickets(): Ticket[] {
-    const filtered = this.tickets.filter((ticket) => {
+    const filtered = this.tickets().filter((ticket) => {
       const matchesAgent =
-        this.selectedAgentId === null || ticket.assignedAgentId === this.selectedAgentId;
+        this.selectedAgentId === null || ticket.assignedTo?.id === this.selectedAgentId;
 
       const matchesStatus = this.selectedStatus === 'ALL' || ticket.status === this.selectedStatus;
 
@@ -115,7 +111,7 @@ export class MyTickets {
 
       case 'PRIORITY':
         const priorityOrder: Record<string, number> = {
-          URGENT: 4,
+          CRITICAL: 4,
           HIGH: 3,
           MEDIUM: 2,
           LOW: 1,
@@ -160,30 +156,48 @@ export class MyTickets {
   }
 
   refreshTickets(): void {
-    this.loadTickets();
     this.currentPage = 1;
+    this.loadTickets();
   }
 
   loadTickets(): void {
-    this.isLoading = true;
-    this.errorMessage = '';
+    this.isLoading.set(true);
+    this.errorMessage.set('');
 
-    try {
-      this.tickets = this.ticketService.getTickets();
-      this.agents = this.ticketService.getAgents();
-      this.hasLoaded = true;
-    } catch (error) {
-      console.error('Error loading tickets:', error);
-      this.errorMessage = 'Unable to load tickets. Please try again.';
-    } finally {
-      this.isLoading = false;
-    }
+    this.ticketService.getMyTickets().subscribe({
+      next: (tickets) => {
+        this.tickets.set(tickets);
+        this.hasLoaded.set(true);
+        this.isLoading.set(false);
+
+        if (this.currentPage > this.totalPages && this.totalPages > 0) {
+          this.currentPage = this.totalPages;
+        }
+      },
+
+      error: (error) => {
+        console.error('Error loading tickets:', error);
+
+        this.errorMessage.set('Unable to load tickets. Please try again.');
+        this.isLoading.set(false);
+        this.hasLoaded.set(true);
+      },
+    });
   }
 
+  onPageChange(event: PageEvent): void {
+    this.currentPage = event.pageIndex + 1;
+    this.pageSize = event.pageSize;
+  }
 
-onPageChange(event: PageEvent): void {
-  this.currentPage = event.pageIndex + 1;
-  this.pageSize = event.pageSize;
-}
-
+  loadSupportAgents(): void {
+    this.ticketService.getSupportAgents().subscribe({
+      next: (agents) => {
+        this.agents = agents;
+      },
+      error: (error) => {
+        console.error('Failed to load support agents:', error);
+      },
+    });
+  }
 }
